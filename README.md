@@ -1,8 +1,7 @@
 # Bonsai Thai LM
 
-[เปิดเทมเพลตใน Google Colab](https://colab.research.google.com/github/onlygummy/train-model/blob/main/bonsai_template.ipynb)
+[เปิดเทมเพลตใน Google Colab](https://colab.research.google.com/github/onlygummy/train-model/blob/main/colab.ipynb)
 
-`colab.ipynb` และ `bonsai_template.ipynb` เป็นสำเนาเดียวกันเพื่อให้ใช้ลิงก์เดิมได้
 ใช้ Transformers LlamaForCausalLM ฝึกโมเดลเติมข้อความจากศูนย์บน WangchanLION-Curated
 น้ำหนักจากโน้ตบุ๊กรุ่นแรกใช้กับโครงสร้างใหม่นี้โดยตรงไม่ได้
 
