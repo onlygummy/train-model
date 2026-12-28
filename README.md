@@ -1,26 +1,35 @@
-# Bonsai Thai LM
+# Bonsai Thai LM v2
 
-[เปิดเทมเพลตใน Google Colab](https://colab.research.google.com/github/onlygummy/train-model/blob/main/colab.ipynb)
+[เปิด colab.ipynb ใน Google Colab](https://colab.research.google.com/github/onlygummy/train-model/blob/main/colab.ipynb)
 
-## Ternary QAT จากศูนย์
+เลือก GPU แล้วกด **Run all** เพื่อฝึกโมเดลเติมข้อความภาษาไทยจากศูนย์ ใช้ดิสก์ชั่วคราวใน Colab ทั้งหมด ไม่มีการเชื่อม Google Drive หรือส่งน้ำหนักขึ้นบริการอื่น
 
-ฝึก LlamaForCausalLM จากน้ำหนักสุ่มบน WangchanLION-Curated ทุกบล็อกใช้ ternary สำหรับ Q/K/V/O และ gate/up/down รวมทั้ง embedding ที่แชร์กับ LM head ส่วน RMSNorm และ activation ใช้ floating point เริ่มด้วย RESUME=None เพราะ checkpoint รุ่นเดิมใช้ฝึกต่อไม่ได้
+**ดาวน์โหลดไฟล์ก่อนลบ runtime** เมื่อเครื่องถูกคืนให้ Colab ไฟล์ใน `/content` จะหาย การฝึก 200 ล้าน token อาจใช้เวลาหลาย session
 
-เลือกกลุ่มละ 128 น้ำหนักตามแนวทาง [PrismML](https://github.com/PrismML-Eng/llama.cpp) และ [TriXium](https://github.com/enjoy-digital/trixium) สำหรับเทมเพลตนี้ใช้ค่าเฉลี่ยสัมบูรณ์เป็นสเกล FP16 ปัดน้ำหนักหารสเกลเป็น −1, 0, +1 และส่ง gradient ผ่าน STE สูตรฝึกนี้เป็นการออกแบบของโปรเจกต์เอง ยังไม่ได้ยืนยันรายละเอียดการฝึกภายในของ Bonsai
+## บันทึกและฝึกต่อ
 
-- `checkpoint-*/` เก็บน้ำหนักหลักความละเอียดสูงและสถานะฝึก ใช้ผ่าน RESUME ในโน้ตบุ๊กเพื่อให้มีการ quantize ทุก forward
-- `ternary.pt` เก็บ 4 รหัสต่อไบต์และสเกลต่อกลุ่ม (2.125 บิตต่อน้ำหนักเมทริกซ์) ใช้ `unpack_weights(run/'ternary.pt', LlamaConfig.from_pretrained(run/'best'))` หลังนิยามฟังก์ชัน
-- `best/` เก็บน้ำหนักหลังคูณสเกลในรูป float สำหรับ Transformers และส่งออก GGUF F32/Q8_0 ไฟล์ GGUF นี้ไม่ใช่ PQ2_0 ของ PrismML
-- การคำนวณยังใช้ floating point จึงไม่รับประกันการลด VRAM หรือเพิ่มความเร็วระหว่างฝึก
+- ในเครื่องเดิม กด Run all อีกครั้งเพื่อโหลด checkpoint ล่าสุดที่อ่านได้ หากครบเป้าแล้วระบบข้ามการฝึกและสร้างรายงานใหม่
+- ระหว่างฝึก เปิดแถบ Files → `/content/bonsai/gpu/exports/` แล้วดาวน์โหลด `bonsai-training.zip` ที่สร้างเสร็จแล้ว ข้ามไฟล์ .partial ปุ่ม Python จะตอบสนองเมื่อ kernel ว่าง
+- ในเครื่องใหม่ เลือก GPU อัปโหลด ZIP ที่เชื่อถือได้ของตัวเองเป็น `/content/bonsai-training.zip` ผ่านแถบ Files ก่อน Run all หรือรันถึงเซลล์ตรวจเครื่องแล้วใช้ Upload & Resume ก่อนรันเซลล์ถัดไป เก็บ ZIP ไว้เป็นส่วนตัวเพราะมีข้อมูลฝึกที่ถอดกลับได้
+- เก็บ checkpoint ล่าสุด 3 จุดในเครื่อง พร้อมน้ำหนักที่ validation loss ต่ำสุด แพ็ก ZIP เฉพาะจุดล่าสุดกับน้ำหนักที่ดีที่สุด ทุก milestone, 250 updates หรือเมื่อผ่าน 10 นาที ณ จุดจบ update การปิดเครื่องทันทีจะเสียความคืบหน้าหลังจุดบันทึกล่าสุด
+- CPU ใช้โฟลเดอร์ `cpu-smoke` แยก เป้าประมาณ 100K token ใช้ทดสอบระบบ ไม่โหลด checkpoint ของ GPU หรือรุ่น v1
 
-## วิธีใช้
+## ผลลัพธ์ใน exports
 
-1. เลือก GPU เช่น T4 และใช้ Run all ด้วย QUICK=True ก่อน (สูงสุด 200 เอกสาร หนึ่ง epoch)
-2. ตรวจจำนวน token, validation loss, perplexity, loss.png และตัวอย่างข้อความ โมเดลขนาดเล็กที่ฝึกสั้น ๆ อาจสร้างข้อความซ้ำ
-3. เลือก PRESET เป็น tiny, small หรือ medium (context 128, 256, 512 ตามลำดับ) แล้วตั้ง QUICK=False สำหรับ 1,500 เอกสาร 5 epochs ลด BATCH เมื่อหน่วยความจำไม่พอ เพิ่ม ACCUM เพื่อรักษาขนาด batch รวม
-4. หากต้องการเก็บงาน ให้ mount Drive ก่อนเซลล์ตั้งค่า และใช้ ROOT = Path('/content/drive/MyDrive/bonsai') จดชื่อโฟลเดอร์ thai-... ที่แสดงไว้ ไฟล์ใน /content อาจหายเมื่อ Colab ปิดเครื่อง
-5. ฝึกต่อโดยตั้ง RESUME เป็นพาธเต็มของ thai-... ที่มี checkpoint และใช้ค่าฝึกเดิม EPOCHS คือจำนวนรอบรวม เก็บ checkpoint ทุก 100 steps และรอบสุดท้าย ใช้ PyTorch 2.6 ขึ้นไปสำหรับการโหลด optimizer จาก checkpoint ที่เชื่อถือได้
-6. เมื่อฝึกเสร็จแล้ว ตั้ง EXPORT=True และรันสองเซลล์สุดท้ายใน session เดิมเพื่อสร้าง GGUF F32 และ Q8_0 ต้องมี CMake และ C++ compiler การเปรียบเทียบ logits ใช้ตัวอย่างเดียว ควรประเมินคุณภาพหลายข้อความก่อนเผยแพร่
+| ไฟล์ | การใช้งาน |
+|---|---|
+| bonsai-training.zip | สถานะฝึก น้ำหนักหลัก AdamW, scaler, RNG, ตำแหน่งข้อมูลและตาราง LR ที่คำนวณจาก step, tokenizer, manifest, token shards และรายงาน |
+| bonsai-release.zip | น้ำหนัก packed, โฟลเดอร์ best สำหรับ Transformers, tokenizer, config, รายงานและ exports/infer.py พร้อม GGUF เมื่อผ่านการตรวจ |
+| bonsai-report.zip | กราฟ CSV, JSON, ตัวอย่างภาษาไทย ผล validation/test และสถิติน้ำหนักรายเมทริกซ์ |
 
-เก็บ best/ สำหรับ inference และเก็บทั้ง run สำหรับฝึกต่อ ระวัง blocks.pt มีข้อมูลฝึกที่ถอดกลับได้ ตรวจสิทธิ์ชุดข้อมูลก่อนแบ่งปัน
-หากต้องการทำซ้ำให้กำหนด REVISION เป็น commit ของชุดข้อมูลและบันทึกรุ่น PyTorch กับ GPU ที่ใช้
+หลังแตก release ใช้ Python ที่ติดตั้ง PyTorch, Transformers 5.4.0 และ tokenizers 0.22.1 รัน `python exports/infer.py "วันนี้อากาศ"` สคริปต์ใช้ best ที่ขยายเป็น float แล้ว หากต้องการอ่าน packed ใช้ฟังก์ชัน unpack_weights ในโน้ตบุ๊กกับ LlamaConfig จาก best
+
+## วิธีฝึกและขอบเขต
+
+- WangchanLION-Curated แบบ streaming ระบุ revision ใน manifest กรองภาษาไทยและข้อความสั้น ใช้ NFC ตัดข้อความซ้ำและข้อความที่ต่างกันแค่ตัวเลขหรือเครื่องหมายด้วยลายนิ้วมือข้อความ วิธีนี้ยังพลาดข้อความที่เขียนใหม่ได้
+- แบ่งเอกสารประมาณ 98/1/1 ตามแฮช ฝึก Byte-Level BPE เฉพาะ train ชุดแรกประมาณ 50 MB บน GPU เป้าคำศัพท์ 16,384 ตรวจความถูกต้องของแคชด้วย SHA-256 ก่อนฝึกต่อ เตรียมข้อมูลก่อนเริ่มฝึกครั้งแรกจึงอาจใช้เวลานาน
+- Llama 6 ชั้น ขนาด 256, 8 heads, SwiGLU 1024, context 512 ราว 10.44M พารามิเตอร์เมื่อคำศัพท์ครบ ทุกเมทริกซ์รวม embedding และ LM head ที่แชร์กันใช้ ternary QAT ด้วย STE และสเกล FP16 ต่อ 128 ค่า RMSNorm และ activation ยังเป็น floating point
+- AdamW, cosine warmup 3%, LR 0.0005 ถึง 0.00005, 16,384 token ต่อ update เลือก micro batch ด้วยการลอง forward/backward ความเร็วช่วง probe เป็นเพียงค่าประเมิน
+- จุดตรวจ 100K, 1M, 10M, 50M, 100M และ 200M ปัดขึ้นตาม update เต็ม จำกัดข้อมูลซ้ำสามรอบ หากข้อมูลไม่พอจะจบก่อนเป้า ประเมิน validation/test อย่างละไม่เกิน 128 บล็อก ค่า bits per byte เป็นค่าประมาณ
+- น้ำหนัก packed ใช้ 2.125 บิตต่อค่าน้ำหนักเมทริกซ์รวมสเกล รูปแบบภายในโปรเจกต์ อ้างอิงแนวคิดจาก [PrismML](https://github.com/PrismML-Eng/llama.cpp) และ [TriXium](https://github.com/enjoy-digital/trixium)
+- บน GPU ระบบลอง build llama-cpp-python และตรวจ GGUF F32 กับ logits หนึ่งตัวอย่างก่อนแปลง Q8_0 ขั้นตอนนี้ต้องใช้ CMake และ C++ compiler หากล้มเหลว ZIP หลักยังพร้อมใช้ ทั้งสองรูปแบบเป็นการส่งออกจากน้ำหนักที่ขยายแล้ว ยังไม่มี native ternary GGUF
