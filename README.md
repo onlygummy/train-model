@@ -1,14 +1,6 @@
 # Bonsai Thai LM
 
-## เปิดใน Google Colab
-
-Repo นี้เป็น Private หาก Colab ยังไม่มีสิทธิ์อ่าน GitHub อาจตอบกลับ 404 แม้คุณเปิดไฟล์ใน GitHub ได้
-
-**เปิดโดยไม่ต้องเชื่อมบัญชี** เปิด [colab.ipynb](./colab.ipynb) บน GitHub แล้วกด **Download raw file** จากนั้นเปิด [Google Colab](https://colab.research.google.com/) เลือก **File → Upload notebook** แล้วเลือกไฟล์ที่ดาวน์โหลด
-
-**เปิดผ่าน GitHub โดยตรง** ไปที่ [แท็บ GitHub ใน Colab](https://colab.research.google.com/github/) เลือก **Include private repos** แล้วอนุญาตด้วยบัญชี GitHub ที่อ่าน repo นี้ได้ จากนั้น [เปิดเทมเพลตใน Google Colab](https://colab.research.google.com/github/onlygummy/train-model/blob/main/colab.ipynb)
-
-## ทดสอบและฝึกโมเดล
+[เปิดเทมเพลตใน Google Colab](https://colab.research.google.com/github/onlygummy/train-model/blob/main/colab.ipynb)
 
 ใช้ Transformers LlamaForCausalLM ฝึกโมเดลเติมข้อความจากศูนย์บน WangchanLION-Curated
 น้ำหนักจากโน้ตบุ๊กรุ่นแรกใช้กับโครงสร้างใหม่นี้โดยตรงไม่ได้
