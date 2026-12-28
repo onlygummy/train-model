@@ -2,8 +2,18 @@
 
 [เปิดเทมเพลตใน Google Colab](https://colab.research.google.com/github/onlygummy/train-model/blob/main/colab.ipynb)
 
-ใช้ Transformers LlamaForCausalLM ฝึกโมเดลเติมข้อความจากศูนย์บน WangchanLION-Curated
-น้ำหนักจากโน้ตบุ๊กรุ่นแรกใช้กับโครงสร้างใหม่นี้โดยตรงไม่ได้
+## Ternary QAT จากศูนย์
+
+ฝึก LlamaForCausalLM จากน้ำหนักสุ่มบน WangchanLION-Curated ทุกบล็อกใช้ ternary สำหรับ Q/K/V/O และ gate/up/down รวมทั้ง embedding ที่แชร์กับ LM head ส่วน RMSNorm และ activation ใช้ floating point เริ่มด้วย RESUME=None เพราะ checkpoint รุ่นเดิมใช้ฝึกต่อไม่ได้
+
+เลือกกลุ่มละ 128 น้ำหนักตามแนวทาง [PrismML](https://github.com/PrismML-Eng/llama.cpp) และ [TriXium](https://github.com/enjoy-digital/trixium) สำหรับเทมเพลตนี้ใช้ค่าเฉลี่ยสัมบูรณ์เป็นสเกล FP16 ปัดน้ำหนักหารสเกลเป็น −1, 0, +1 และส่ง gradient ผ่าน STE สูตรฝึกนี้เป็นการออกแบบของโปรเจกต์เอง ยังไม่ได้ยืนยันรายละเอียดการฝึกภายในของ Bonsai
+
+- `checkpoint-*/` เก็บน้ำหนักหลักความละเอียดสูงและสถานะฝึก ใช้ผ่าน RESUME ในโน้ตบุ๊กเพื่อให้มีการ quantize ทุก forward
+- `ternary.pt` เก็บ 4 รหัสต่อไบต์และสเกลต่อกลุ่ม (2.125 บิตต่อน้ำหนักเมทริกซ์) ใช้ `unpack_weights(run/'ternary.pt', LlamaConfig.from_pretrained(run/'best'))` หลังนิยามฟังก์ชัน
+- `best/` เก็บน้ำหนักหลังคูณสเกลในรูป float สำหรับ Transformers และส่งออก GGUF F32/Q8_0 ไฟล์ GGUF นี้ไม่ใช่ PQ2_0 ของ PrismML
+- การคำนวณยังใช้ floating point จึงไม่รับประกันการลด VRAM หรือเพิ่มความเร็วระหว่างฝึก
+
+## วิธีใช้
 
 1. เลือก GPU เช่น T4 และใช้ Run all ด้วย QUICK=True ก่อน (สูงสุด 200 เอกสาร หนึ่ง epoch)
 2. ตรวจจำนวน token, validation loss, perplexity, loss.png และตัวอย่างข้อความ โมเดลขนาดเล็กที่ฝึกสั้น ๆ อาจสร้างข้อความซ้ำ
