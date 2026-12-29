@@ -1,6 +1,6 @@
 # Bonsai Thai LM v3 · Native PQ2_0
 
-[เปิด colab.ipynb ใน Google Colab](https://colab.research.google.com/github/onlygummy/train-model/blob/main/colab.ipynb)
+[เปิด pretraining.ipynb ใน Google Colab](https://colab.research.google.com/github/onlygummy/train-model/blob/main/pretraining.ipynb)
 
 เลือก GPU แล้วกด **Run all** เพื่อฝึกโมเดลเติมข้อความภาษาไทยจากศูนย์ ใช้ดิสก์ชั่วคราวใน Colab ทั้งหมด ไม่มีการเชื่อม Google Drive หรือส่งน้ำหนักขึ้นบริการอื่น
 
