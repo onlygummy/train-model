@@ -2,17 +2,30 @@
 
 [เปิด pretraining.ipynb ใน Google Colab](https://colab.research.google.com/github/onlygummy/train-model/blob/main/pretraining.ipynb)
 
-เลือก GPU แล้วกด **Run all** เพื่อฝึกโมเดลเติมข้อความภาษาไทยจากศูนย์ ใช้ดิสก์ชั่วคราวใน Colab ทั้งหมด ไม่มีการเชื่อม Google Drive หรือส่งน้ำหนักขึ้นบริการอื่น
+เลือก GPU แล้วกด **Run all** อนุญาต Google Drive เมื่อ Colab ถาม ระบบจะใช้ `MyDrive/BonsaiThai/` เก็บงานข้าม session และคัดลอกข้อมูลมาอ่านจากดิสก์ Colab ระหว่างฝึก ไม่ต้องกรอกพาธหรือเลือก checkpoint
 
-**ดาวน์โหลดไฟล์ก่อนลบ runtime** เมื่อเครื่องถูกคืนให้ Colab ไฟล์ใน `/content` จะหาย การฝึก 200 ล้าน token อาจใช้เวลาหลาย session
+**ใช้โฟลเดอร์ส่วนตัวที่คุณควบคุมเท่านั้น** ข้อมูลที่ตัดคำแล้วถอดกลับได้ และ runtime จะโหลดไลบรารีที่คอมไพล์ไว้จากแคช SHA-256 ตรวจความเสียหายของไฟล์ได้ แต่ไม่ยืนยันผู้สร้างไฟล์ อย่าเปิดฝึกงานเดียวกันหลายเครื่องพร้อมกัน
 
-## บันทึกและฝึกต่อ
+## เริ่มครั้งแรกและฝึกต่อ
 
-- ในเครื่องเดิม กด Run all อีกครั้งเพื่อโหลด checkpoint ล่าสุดที่อ่านได้ หากครบเป้าแล้วระบบข้ามการฝึกและสร้างรายงานใหม่
-- ระหว่างฝึก เปิดแถบ Files → `/content/bonsai/gpu/exports/` แล้วดาวน์โหลด `bonsai-training.zip` ที่สร้างเสร็จแล้ว ข้ามไฟล์ .partial ปุ่ม Python จะตอบสนองเมื่อ kernel ว่าง
-- ในเครื่องใหม่ เลือก GPU อัปโหลด ZIP ที่เชื่อถือได้ของตัวเองเป็น `/content/bonsai-training.zip` ผ่านแถบ Files ก่อน Run all หรือรันถึงเซลล์ตรวจเครื่องแล้วใช้ Upload & Resume ก่อนรันเซลล์ถัดไป เก็บ ZIP ไว้เป็นส่วนตัวเพราะมีข้อมูลฝึกที่ถอดกลับได้
-- เก็บ checkpoint ล่าสุด 3 จุดในเครื่อง พร้อมน้ำหนักที่ validation loss ต่ำสุด แพ็ก ZIP เฉพาะจุดล่าสุดกับน้ำหนักที่ดีที่สุด ทุก milestone, 250 updates หรือเมื่อผ่าน 10 นาที ณ จุดจบ update การปิดเครื่องทันทีจะเสียความคืบหน้าหลังจุดบันทึกล่าสุด
-- CPU ใช้โฟลเดอร์ `cpu-smoke` แยก เป้าประมาณ 100K token ใช้ทดสอบระบบ ไม่โหลด checkpoint ของ GPU หรือรุ่น v1
+- ครั้งแรกเตรียม tokenizer และข้อมูลทั้งหมดตามเป้าในเครื่องก่อน จากนั้นเก็บ `tokens.zip` ที่รวม tokenizer, manifest และ train/valid/test shards บน Drive เพียงครั้งเดียวต่อชุด สำหรับ 200 ล้าน token ข้อมูล UInt16 ใช้ประมาณ 400 MB เผื่อพื้นที่เพิ่มสำหรับ checkpoint และผลลัพธ์หลายชุด
+- ครั้งต่อไปใช้ GPU แล้ว Run all อีกครั้ง รอข้อความ `Drive cache hit` เมื่อกู้จาก Drive หรือระบบจะใช้ไฟล์ที่ตรวจแล้วในเครื่องเดิม ดู `Resume tokens` เพื่อตรวจจุดฝึกต่อ หากถึงเป้าจะข้าม optimizer updates
+- ระบบสำรอง snapshot ลงดิสก์ Colab ที่ milestone ทุก 250 updates หรือเมื่อผ่าน 10 นาที ณ จุดจบ update แล้วอัปโหลดเบื้องหลังเฉพาะ checkpoint, best weights, config และรายงาน เก็บ 3 ชุดล่าสุดต่อการตั้งค่า **รอข้อความ Drive verified · step ก่อนปิดเครื่อง** งานหลังจุดที่ซิงก์สำเร็จอาจหายเมื่อ Colab คืนเครื่อง
+- หากไฟล์ล่าสุดเสีย ระบบจะลองจุดก่อนหน้า ถ้า Drive เต็มหรือซิงก์ไม่ได้ ให้เก็บ `/content/bonsai/gpu/exports/bonsai-training.zip` จากแถบ Files ก่อนปิดเครื่อง ZIP ในเครื่องนี้มีข้อมูลฝึกครบ ต่างจาก snapshot บน Drive ที่ใช้แคชร่วมกัน
+- นำเข้าจาก v2/v3 โดยอัปโหลด ZIP ส่วนตัวเป็น `/content/bonsai-training.zip` ใน runtime ใหม่ก่อน Run all ใช้ประเภทเครื่องเดิม ระบบเลือก checkpoint ที่ใหม่กว่าเมื่อข้อมูลตรงกัน ถ้าข้อมูลต่างกันจะหยุดเพื่อป้องกันการจับคู่ผิดชุด
+- CPU ใช้ `cpu-smoke` แยกจาก GPU สำหรับทดสอบสั้น การใช้งานนอก Colab ที่ไม่มีโมดูล Google Drive จะใช้ดิสก์ในเครื่องเท่านั้น
+
+## โครงสร้าง Google Drive
+
+| ตำแหน่งใต้ MyDrive/BonsaiThai | ข้อมูลที่เก็บ |
+|---|---|
+| `cache/dataset/<hash>/` | tokens.zip และ index.json สำหรับตรวจความถูกต้อง |
+| `cache/runtime/<hash>/` | ไลบรารี PrismML CPU ที่เข้ากันกับเครื่อง ต้องใช้ GitHub เพื่อดึง source และลิงก์ worker ใน runtime ใหม่ |
+| `pretraining/bonsai-thai-10m/<profile>/<job>/dataset.json` | revision และ fingerprint ของชุดข้อมูลประจำงาน |
+| `pretraining/bonsai-thai-10m/<profile>/<job>/checkpoints/` | ZIP สำหรับกู้สถานะอัตโนมัติ ใช้ร่วมกับแคช dataset |
+| `pretraining/bonsai-thai-10m/<profile>/<job>/exports/step-…/` | รายงานและชุด PyTorch รวมถึง Native release และ GGUF เมื่อผ่านการตรวจ |
+
+งานเดิมยึด revision ที่ใช้ครั้งแรก แคชข้อมูลแยกตาม revision, seed, ประเภทเครื่อง, เป้า token, ขนาด update, vocabulary และรุ่นการเตรียมข้อมูล การเปลี่ยนขนาดโมเดลหรือ context ในเครื่องใหม่ใช้ token stream เดิมได้ ผู้พัฒนาต้องเปลี่ยนค่า `preprocessing` ใน recipe เมื่อเปลี่ยนกฎกรองหรือวิธีฝึก tokenizer
 
 ## Native GGUF ใน v3
 
